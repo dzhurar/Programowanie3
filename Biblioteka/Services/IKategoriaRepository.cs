@@ -1,11 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using Biblioteka.Models;
+﻿using Biblioteka.Models;
 
 namespace Biblioteka.Services
 {
-    internal interface IKategoriaRepository
+    public interface IKategoriaRepository
     {
         Task<IReadOnlyList<Kategoria>> GetAllAsync();
     }
