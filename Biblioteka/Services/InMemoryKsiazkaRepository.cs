@@ -35,12 +35,20 @@ namespace Biblioteka.Services
             return Task.FromResult(ksiazka == null ? null : KopiujKsiazke(ksiazka));
         }
 
+        public bool SymulujBladDodawania { get; set; }
+
         public Task<int> AddAsync(Ksiazka k)
         {
-            int nowyId = _ksiazki.Count > 0 ? _ksiazki.Max(x => x.Id) + 1 : 1;
-            k.Id = nowyId;
-            _ksiazki.Add(KopiujKsiazke(k));
-            return Task.FromResult(nowyId);
+            if (SymulujBladDodawania)
+            {
+                throw new InvalidOperationException("Symulowany błąd zapisu w repozytorium (AddAsync).");
+            }
+
+            var nextId = _ksiazki.Count == 0 ? 1 : _ksiazki.Max(x => x.Id) + 1;
+            var kopia = KopiujKsiazke(k);
+            kopia.Id = nextId;
+            _ksiazki.Add(kopia);
+            return Task.FromResult(nextId);
         }
 
         public Task UpdateAsync(Ksiazka k)

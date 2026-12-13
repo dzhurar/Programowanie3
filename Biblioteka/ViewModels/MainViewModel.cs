@@ -11,14 +11,17 @@ namespace Biblioteka.ViewModels
     {
         private readonly IKsiazkaRepository _ksiazkaRepository;
         private readonly IKategoriaRepository _kategoriaRepository;
+        private readonly IDialogService _dialogService;
 
         public event Action<string>? BladWystapil;
         public MainViewModel(
             IKsiazkaRepository ksiazkaRepository,
-            IKategoriaRepository kategoriaRepository)
+            IKategoriaRepository kategoriaRepository,
+            IDialogService dialogService)
         {
             _ksiazkaRepository = ksiazkaRepository;
             _kategoriaRepository = kategoriaRepository;
+            _dialogService = dialogService;
         }
         [ObservableProperty]
         private ObservableCollection<Ksiazka> _ksiazki = new();
@@ -32,6 +35,9 @@ namespace Biblioteka.ViewModels
         private Ksiazka? _wybranaKsiazka;
 
         private bool CzyWybranoKsiazke() => WybranaKsiazka != null && !WybranaKsiazka.HasErrors;
+
+        [ObservableProperty]
+        private string _komunikat = "Gotowe.";
 
         [RelayCommand]
         private async Task OdswiezAsync()
@@ -48,10 +54,12 @@ namespace Biblioteka.ViewModels
                 }
 
                 Ksiazki = new ObservableCollection<Ksiazka>(ksiazki);
+                Komunikat = $"Wczytano {Ksiazki.Count} książek.";
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
-                BladWystapil?.Invoke($"Nie udało się pobrać danych: {ex.Message}");
+                Komunikat = $"Błąd odczytu danych: {ex.Message}";
+                _dialogService.Informacja(Komunikat);
             }
         }
 
@@ -71,10 +79,12 @@ namespace Biblioteka.ViewModels
                 nowa.Id = id;
                 await OdswiezAsync();
                 WybranaKsiazka = Ksiazki.FirstOrDefault(x => x.Id == id);
+                Komunikat = $"Dodano książkę (Id: {id}).";
             }
             catch (Exception ex)
             {
-                BladWystapil?.Invoke($"Nie udało się dodać książki: {ex.Message}");
+                Komunikat = $"Błąd dodawania książki: {ex.Message}";
+                _dialogService.Informacja(Komunikat);
             }
         }
 
@@ -86,17 +96,24 @@ namespace Biblioteka.ViewModels
             WybranaKsiazka.Waliduj();
             ZapiszCommand.NotifyCanExecuteChanged();
 
-            if (WybranaKsiazka.HasErrors) return;
+            if (WybranaKsiazka.HasErrors)
+            {
+                Komunikat = "Popraw błędy walidacji przed zapisem.";
+                return;
+            }
+
             try
             {
                 await _ksiazkaRepository.UpdateAsync(WybranaKsiazka);
                 var wybraneId = WybranaKsiazka.Id;
                 await OdswiezAsync();
                 WybranaKsiazka = Ksiazki.FirstOrDefault(x => x.Id == wybraneId);
+                Komunikat = "Zapisano zmiany.";
             }
             catch (Exception ex)
             {
-                BladWystapil?.Invoke($"Nie udało się zapisać książki: {ex.Message}");
+                Komunikat = $"Błąd zapisu książki: {ex.Message}";
+                _dialogService.Informacja(Komunikat);
             }
         }
 
@@ -105,15 +122,22 @@ namespace Biblioteka.ViewModels
         {
             if (WybranaKsiazka == null) return;
 
+            bool potwierdzono = _dialogService.Potwierdz(
+                $"Czy na pewno chcesz usunąć książkę \"{WybranaKsiazka.Tytul}\"?");
+
+            if (!potwierdzono) return;
+
             try
             {
                 await _ksiazkaRepository.DeleteAsync(WybranaKsiazka.Id);
                 WybranaKsiazka = null;
                 await OdswiezAsync();
+                Komunikat = "Usunięto książkę.";
             }
             catch (Exception ex)
             {
-                BladWystapil?.Invoke($"Nie udało się usunąć książki: {ex.Message}");
+                Komunikat = $"Błąd usuwania książki: {ex.Message}";
+                _dialogService.Informacja(Komunikat);
             }
         }
         partial void OnWybranaKsiazkaChanged(Ksiazka? oldValue, Ksiazka? newValue)

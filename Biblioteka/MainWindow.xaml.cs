@@ -32,9 +32,6 @@ namespace Biblioteka
         }
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
-            // Асинхронную загрузку данных вызываем по событию Loaded, а не в конструкторе ViewModel,
-            // потому что конструктор не может быть async и запускать Task без await / "fire-and-forget"
-            // опасно (ошибки могут потеряться или произойти до готовности UI и DataContext).
             if (DataContext is MainViewModel vm && vm.OdswiezCommand.CanExecute(null))
             {
                 vm.OdswiezCommand.Execute(null);
