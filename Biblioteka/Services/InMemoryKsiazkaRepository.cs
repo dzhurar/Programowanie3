@@ -35,6 +35,44 @@ namespace Biblioteka.Services
             return Task.FromResult(ksiazka == null ? null : KopiujKsiazke(ksiazka));
         }
 
+        public Task<IReadOnlyList<Ksiazka>> SearchAsync(string? fraza)
+        {
+            if (string.IsNullOrWhiteSpace(fraza))
+            {
+                return GetAllAsync();
+            }
+
+            string wzorzec = fraza.Trim();
+            var dopasowane = _ksiazki
+                .Where(k =>
+                    k.Tytul.Contains(wzorzec, StringComparison.OrdinalIgnoreCase) ||
+                    k.Autor.Contains(wzorzec, StringComparison.OrdinalIgnoreCase))
+                .Select(KopiujKsiazke)
+                .ToList();
+
+            return Task.FromResult<IReadOnlyList<Ksiazka>>(dopasowane);
+        }
+
+        public Task<IReadOnlyList<Ksiazka>> GetFilteredAsync(int? kategoriaId, string? fraza)
+        {
+            IEnumerable<Ksiazka> query = _ksiazki.Select(KopiujKsiazke);
+
+            if (kategoriaId.HasValue && kategoriaId.Value > 0)
+            {
+                query = query.Where(k => k.KategoriaId == kategoriaId.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(fraza))
+            {
+                string wzorzec = fraza.Trim();
+                query = query.Where(k =>
+                    k.Tytul.Contains(wzorzec, StringComparison.OrdinalIgnoreCase) ||
+                    k.Autor.Contains(wzorzec, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return Task.FromResult<IReadOnlyList<Ksiazka>>(query.ToList());
+        }
+
         public bool SymulujBladDodawania { get; set; }
 
         public Task<int> AddAsync(Ksiazka k)

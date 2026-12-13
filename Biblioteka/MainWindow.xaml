@@ -6,6 +6,7 @@
         Width="960"
         Loaded="Window_Loaded">
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <ControlTemplate x:Key="BladWalidacjiTemplate">
             <StackPanel>
                 <Border BorderBrush="#D32F2F" BorderThickness="1.5" CornerRadius="2">
@@ -32,15 +33,47 @@
             <ColumnDefinition Width="2*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- command pannel -->
-        <StackPanel Grid.Row="0" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="0,0,0,12">
-            <Button Content="Odśwież" Command="{Binding OdswiezCommand}" Padding="12,6" Margin="0,0,8,0"/>
-            <Button Content="Dodaj" Command="{Binding DodajCommand}" Padding="12,6" Margin="0,0,8,0"/>
-            <Button Content="Zapisz" Command="{Binding ZapiszCommand}" Padding="12,6" Margin="0,0,8,0"/>
-            <Button Content="Usuń" Command="{Binding UsunCommand}" Padding="12,6"/>
-        </StackPanel>
+        <!-- Command panel and search bar -->
+        <DockPanel Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,12" LastChildFill="False">
+            <!-- CRUD action buttons -->
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                <Button Content="Odśwież" Command="{Binding OdswiezCommand}" Padding="12,6" Margin="0,0,8,0"/>
+                <Button Content="Dodaj" Command="{Binding DodajCommand}" Padding="12,6" Margin="0,0,8,0"/>
+                <Button Content="Zapisz" Command="{Binding ZapiszCommand}" Padding="12,6" Margin="0,0,8,0"/>
+                <Button Content="Usuń" Command="{Binding UsunCommand}" Padding="12,6" Margin="0,0,8,0"/>
+                <Button Content="Kategorie" Command="{Binding ZarzadzajKategoriamiCommand}" Padding="12,6"/>
+                <!-- Open category statistics window -->
+                <Button Content="Statystyki" Command="{Binding PokazStatystykiCommand}" Padding="12,6" Margin="8,0,0,0"/>
+            </StackPanel>
 
-        <!-- Master: lista książek -->
+            <!-- Search by title or author -->
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Szukaj:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <TextBox Width="220"
+                         Padding="6,4"
+                         VerticalContentAlignment="Center"
+                         Text="{Binding FrazaWyszukiwania, UpdateSourceTrigger=PropertyChanged}">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding SzukajCommand}"/>
+                    </TextBox.InputBindings>
+                </TextBox>
+                <Button Content="Szukaj"
+                        Command="{Binding SzukajCommand}"
+                        Padding="12,6"
+                        Margin="8,0,0,0"/>  
+            </StackPanel>
+            <!-- Filter by category -->
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+                <TextBlock Text="Kategoria:" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                <ComboBox Width="91"
+                          ItemsSource="{Binding KategorieFiltru}"
+                          DisplayMemberPath="Nazwa"
+                          SelectedValuePath="Id"
+                          SelectedValue="{Binding WybranaKategoriaId, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Master: list of books -->
         <DataGrid Grid.Row="1" Grid.Column="0"
                   ItemsSource="{Binding Ksiazki}"
                   SelectedItem="{Binding WybranaKsiazka, Mode=TwoWay}"
@@ -57,10 +90,10 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <!-- Detail: panel edycji wybranej książki -->
+        <!-- Detail: selected book editor -->
         <GroupBox Grid.Row="1" Grid.Column="2" Header="Szczegóły książki" Padding="12">
             <StackPanel>
-                <!-- Tytuł -->
+                <!-- Book title -->
                 <TextBlock Text="Tytuł" Margin="0,0,0,4"/>
                 <TextBox Margin="0,0,0,14"
                          Validation.ErrorTemplate="{StaticResource BladWalidacjiTemplate}">
@@ -80,7 +113,7 @@
                     </TextBox.Style>
                 </TextBox>
 
-                <!-- Autor -->
+                <!-- Book author -->
                 <TextBlock Text="Autor" Margin="0,0,0,4"/>
                 <TextBox Margin="0,0,0,14"
                          Validation.ErrorTemplate="{StaticResource BladWalidacjiTemplate}">
@@ -100,7 +133,7 @@
                     </TextBox.Style>
                 </TextBox>
 
-                <!-- Rok wydania -->
+                <!-- Release year -->
                 <TextBlock Text="Rok wydania" Margin="0,0,0,4"/>
                 <TextBox Margin="0,0,0,14"
                          Validation.ErrorTemplate="{StaticResource BladWalidacjiTemplate}">
@@ -121,7 +154,7 @@
                     </TextBox.Style>
                 </TextBox>
 
-                <!-- Kategoria -->
+                <!-- Book category -->
                 <TextBlock Text="Kategoria" Margin="0,0,0,4"/>
                 <ComboBox ItemsSource="{Binding Kategorie}"
                           DisplayMemberPath="Nazwa"
@@ -129,14 +162,22 @@
                           SelectedValue="{Binding WybranaKsiazka.KategoriaId, UpdateSourceTrigger=PropertyChanged}"
                           Margin="0,0,0,12"/>
 
-                <!-- Przeczytana -->
+                <!-- Read status -->
                 <CheckBox Content="Przeczytana"
                           IsChecked="{Binding WybranaKsiazka.Przeczytana}"/>
             </StackPanel>
         </GroupBox>
+
+        <!-- Status bar with running indicator -->
         <StatusBar Grid.Row="2" Grid.ColumnSpan="3" Margin="0,10,0,0">
             <StatusBarItem>
                 <TextBlock Text="{Binding Komunikat}"/>
+            </StatusBarItem>
+            <StatusBarItem HorizontalAlignment="Right">
+                <ProgressBar Width="120"
+                             Height="14"
+                             IsIndeterminate="True"
+                             Visibility="{Binding OdswiezCommand.IsRunning, Converter={StaticResource BoolToVis}}"/>
             </StatusBarItem>
         </StatusBar>
     </Grid>

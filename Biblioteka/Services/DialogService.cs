@@ -1,4 +1,6 @@
-﻿using System.Windows;
+﻿using Biblioteka.ViewModels;
+using Biblioteka.Views;
+using System.Windows;
 
 namespace Biblioteka.Services
 {
@@ -22,6 +24,26 @@ namespace Biblioteka.Services
                 "Informacja",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
+        }
+        public void OtworzOknoKategorii(KategorieViewModel viewModel)
+        {
+            var okno = new KategorieWindow
+            {
+                DataContext = viewModel,
+                Owner = Application.Current.MainWindow
+            };
+
+            okno.ShowDialog();
+        }
+        public void OtworzOknoStatystyk(StatystykiViewModel viewModel)
+        {
+            var okno = new StatystykiWindow
+            {
+                DataContext = viewModel,
+                Owner = Application.Current.MainWindow
+            };
+
+            okno.ShowDialog();
         }
     }
 }

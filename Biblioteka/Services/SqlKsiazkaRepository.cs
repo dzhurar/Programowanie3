@@ -62,6 +62,80 @@ namespace Biblioteka.Services
             return null;
         }
 
+        public async Task<IReadOnlyList<Ksiazka>> SearchAsync(string? fraza)
+        {
+            if (string.IsNullOrWhiteSpace(fraza))
+            {
+                return await GetAllAsync();
+            }
+
+            var result = new List<Ksiazka>();
+            string wzorzecSql = $"%{fraza.Trim()}%";
+
+            const string sql = """
+            SELECT k.Id, k.Tytul, k.Autor, k.RokWydania, k.KategoriaId, k.Przeczytana, kat.Nazwa AS KategoriaNazwa
+            FROM dbo.Ksiazki AS k
+            INNER JOIN dbo.Kategorie AS kat ON k.KategoriaId = kat.Id
+            WHERE k.Tytul LIKE @fraza OR k.Autor LIKE @fraza
+            ORDER BY k.Id;
+            """;
+
+            await using var connection = new SqlConnection(_connectionString);
+            await connection.OpenAsync();
+
+            await using var command = new SqlCommand(sql, connection);
+            command.Parameters.Add("@fraza", SqlDbType.NVarChar, 202).Value = wzorzecSql;
+
+            await using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                result.Add(MapKsiazka(reader));
+            }
+
+            return result;
+        }
+
+        public async Task<IReadOnlyList<Ksiazka>> GetFilteredAsync(int? kategoriaId, string? fraza)
+        {
+            var result = new List<Ksiazka>();
+
+            var sql = """
+        SELECT k.Id, k.Tytul, k.Autor, k.RokWydania, k.KategoriaId, k.Przeczytana, kat.Nazwa AS KategoriaNazwa
+        FROM dbo.Ksiazki AS k
+        INNER JOIN dbo.Kategorie AS kat ON k.KategoriaId = kat.Id
+        WHERE 1 = 1
+        """;
+
+            await using var connection = new SqlConnection(_connectionString);
+            await connection.OpenAsync();
+
+            await using var command = new SqlCommand();
+            command.Connection = connection;
+
+            if (kategoriaId.HasValue && kategoriaId.Value > 0)
+            {
+                sql += " AND k.KategoriaId = @KategoriaId";
+                command.Parameters.Add("@KategoriaId", SqlDbType.Int).Value = kategoriaId.Value;
+            }
+
+            if (!string.IsNullOrWhiteSpace(fraza))
+            {
+                sql += " AND (k.Tytul LIKE @fraza OR k.Autor LIKE @fraza)";
+                command.Parameters.Add("@fraza", SqlDbType.NVarChar, 202).Value = $"%{fraza.Trim()}%";
+            }
+
+            sql += " ORDER BY k.Id;";
+            command.CommandText = sql;
+
+            await using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                result.Add(MapKsiazka(reader));
+            }
+
+            return result;
+        }
+
         public async Task<int> AddAsync(Ksiazka k)
         {
             const string sql = """

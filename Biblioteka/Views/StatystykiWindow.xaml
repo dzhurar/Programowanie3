@@ -1,0 +1,34 @@
+﻿<Window x:Class="Biblioteka.Views.StatystykiWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Statystyki kategorii"
+        Height="340"
+        Width="520"
+        WindowStartupLocation="CenterOwner"
+        Loaded="Window_Loaded">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Category statistics table -->
+        <DataGrid Grid.Row="0"
+                  ItemsSource="{Binding Statystyki}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Kategoria" Binding="{Binding KategoriaNazwa}" Width="*"/>
+                <DataGridTextColumn Header="Liczba książek" Binding="{Binding LiczbaKsiazek}" Width="130"/>
+                <DataGridTextColumn Header="Przeczytane" Binding="{Binding LiczbaPrzeczytanych}" Width="120"/>
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Status bar -->
+        <StatusBar Grid.Row="1" Margin="0,10,0,0">
+            <StatusBarItem>
+                <TextBlock Text="{Binding Komunikat}"/>
+            </StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>

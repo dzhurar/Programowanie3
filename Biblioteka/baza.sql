@@ -52,3 +52,28 @@ INSERT INTO dbo.Ksiazki (Tytul, Autor, RokWydania, KategoriaId, Przeczytana) VAL
 (N'Lalka', N'Bolesław Prus', 1890, 4, 0),
 (N'Rok 1984', N'George Orwell', NULL, 4, 1);
 GO
+
+
+USE [Biblioteka];
+GO
+
+IF OBJECT_ID(N'dbo.usp_StatystykiKategorii', N'P') IS NOT NULL
+    DROP PROCEDURE dbo.usp_StatystykiKategorii;
+GO
+
+CREATE PROCEDURE dbo.usp_StatystykiKategorii
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT
+        kat.Id AS KategoriaId,
+        kat.Nazwa AS KategoriaNazwa,
+        COUNT(k.Id) AS LiczbaKsiazek,
+        SUM(CASE WHEN k.Przeczytana = 1 THEN 1 ELSE 0 END) AS LiczbaPrzeczytanych
+    FROM dbo.Kategorie AS kat
+    LEFT JOIN dbo.Ksiazki AS k ON k.KategoriaId = kat.Id
+    GROUP BY kat.Id, kat.Nazwa
+    ORDER BY kat.Nazwa;
+END;
+GO

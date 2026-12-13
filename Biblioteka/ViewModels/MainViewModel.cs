@@ -44,6 +44,8 @@ namespace Biblioteka.ViewModels
         {
             try
             {
+                Komunikat = "Ładowanie danych...";
+
                 var kategorie = await _kategoriaRepository.GetAllAsync();
                 Kategorie = new ObservableCollection<Kategoria>(kategorie);
 
@@ -59,6 +61,83 @@ namespace Biblioteka.ViewModels
             catch (Exception ex)
             {
                 Komunikat = $"Błąd odczytu danych: {ex.Message}";
+                _dialogService.Informacja(Komunikat);
+            }
+        }
+
+        [ObservableProperty]
+        private string _frazaWyszukiwania = string.Empty;
+
+        [RelayCommand]
+        private async Task SzukajAsync()
+        {
+            try
+            {
+                var wyniki = await _ksiazkaRepository.SearchAsync(FrazaWyszukiwania);
+
+                foreach (var k in wyniki)
+                {
+                    if (string.IsNullOrEmpty(k.KategoriaNazwa))
+                    {
+                        k.KategoriaNazwa = Kategorie.FirstOrDefault(kat => kat.Id == k.KategoriaId)?.Nazwa ?? string.Empty;
+                    }
+                }
+
+                Ksiazki = new ObservableCollection<Ksiazka>(wyniki);
+                Komunikat = string.IsNullOrWhiteSpace(FrazaWyszukiwania)
+                    ? $"Wyświetlono wszystkie książki ({Ksiazki.Count})."
+                    : $"Znaleziono {Ksiazki.Count} książek dla frazy \"{FrazaWyszukiwania}\".";
+            }
+            catch (Exception ex)
+            {
+                Komunikat = $"Błąd podczas wyszukiwania: {ex.Message}";
+                _dialogService.Informacja(Komunikat);
+            }
+        }
+
+        partial void OnFrazaWyszukiwaniaChanged(string value)
+        {
+            SzukajCommand.Execute(null);
+        }
+
+        [RelayCommand]
+        private void WyczyscSzukanie()
+        {
+            FrazaWyszukiwania = string.Empty;
+        }
+
+        [ObservableProperty]
+        private ObservableCollection<Kategoria> _kategorieFiltru = new();
+
+        [ObservableProperty]
+        private int _wybranaKategoriaId; // 0 = Wszystkie
+
+        partial void OnWybranaKategoriaIdChanged(int value)
+        {
+            _ = ZastosujFiltrAsync();
+        }
+
+        private async Task ZastosujFiltrAsync()
+        {
+            try
+            {
+                int? katId = WybranaKategoriaId > 0 ? WybranaKategoriaId : null;
+                var ksiazki = await _ksiazkaRepository.GetFilteredAsync(katId, FrazaWyszukiwania);
+
+                foreach (var k in ksiazki)
+                {
+                    if (string.IsNullOrEmpty(k.KategoriaNazwa))
+                    {
+                        k.KategoriaNazwa = Kategorie.FirstOrDefault(kat => kat.Id == k.KategoriaId)?.Nazwa ?? string.Empty;
+                    }
+                }
+
+                Ksiazki = new ObservableCollection<Ksiazka>(ksiazki);
+                Komunikat = $"Wyświetlono {Ksiazki.Count} książek.";
+            }
+            catch (Exception ex)
+            {
+                Komunikat = $"Błąd filtrowania: {ex.Message}";
                 _dialogService.Informacja(Komunikat);
             }
         }
@@ -159,5 +238,19 @@ namespace Biblioteka.ViewModels
             ZapiszCommand.NotifyCanExecuteChanged();
         }
 
+        [RelayCommand]
+        private async Task ZarzadzajKategoriamiAsync()
+        {
+            var kategorieVm = new KategorieViewModel(_kategoriaRepository, _dialogService);
+            _dialogService.OtworzOknoKategorii(kategorieVm);
+
+            await OdswiezAsync();
+        }
+        [RelayCommand]
+        private void PokazStatystyki()
+        {
+            var vm = new StatystykiViewModel(_kategoriaRepository, _dialogService);
+            _dialogService.OtworzOknoStatystyk(vm);
+        }
     }
 }
